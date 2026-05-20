@@ -1,0 +1,11 @@
+{
+  "name": "Anuoluwa Babiesnest",
+  "description": "Premium e-commerce for baby products with AI-powered recommendations.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,74 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global Safety Net (Strict Default Deny Catch-All)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared Helper functions
+    function isValidId(id) { 
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); 
+    }
+    
+    function incoming() { 
+      return request.resource.data; 
+    }
+    
+    function existing() { 
+      return resource.data; 
+    }
+    
+    function isSignedIn() { 
+      return request.auth != null; 
+    }
+    
+    function isOwner(userId) { 
+      return isSignedIn() && request.auth.uid == userId; 
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == "iabdulafeez69@gmail.com" ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin")
+      );
+    }
+
+    // Validation Blueprint for Users
+    function isValidUser(data) {
+      return data.uid is string && data.uid.size() <= 128
+          && data.email is string && data.email.size() <= 128
+          && (data.displayName == null || (data.displayName is string && data.displayName.size() <= 128))
+          && data.role is string && (data.role == "user" || data.role == "admin")
+          && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    // Validation Blueprint for Orders
+    function isValidOrder(data) {
+      return data.userId is string && data.userId.size() <= 128
+          && data.total is number && data.total >= 0
+          && data.status is string && (data.status in ["Pending", "Processing", "Shipped", "Delivered"])
+          && data.createdAt is string && data.createdAt.size() <= 64
+          && data.items is list && data.items.size() <= 100;
+    }
+
+    // Collection Security Guard: /users/{userId}
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && isValidUser(incoming()) && 
+                    (incoming().role == existing().role || request.auth.token.email == "iabdulafeez69@gmail.com" || isAdmin());
+    }
+
+    // Collection Security Guard: /orders/{orderId}
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && (incoming().userId == request.auth.uid) && isValidOrder(incoming());
+      allow update: if isAdmin() && isValidOrder(incoming()) && (incoming().userId == existing().userId);
+    }
+  }
+}

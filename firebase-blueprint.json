@@ -1,0 +1,74 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Stores user access profile data mapped to Firebase Auth.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Unique Identifier of the authenticating user."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the parent account."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Visual username display."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "admin"],
+          "description": "Authorization level of user."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the profile was generated."
+        }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Stores customer purchase summaries.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID reference of purchasing user."
+        },
+        "total": {
+          "type": "number",
+          "description": "Total payment amount."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "Processing", "Shipped", "Delivered"],
+          "description": "Current status tracking of shipment."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server formatted created timestamp."
+        },
+        "items": {
+          "type": "array",
+          "description": "Catalog of purchase cart items."
+        }
+      },
+      "required": ["userId", "total", "status", "createdAt", "items"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "User directories containing personal details."
+    },
+    "orders/{orderId}": {
+      "schema": "Order",
+      "description": "Orders created by checkout pathways."
+    }
+  }
+}
